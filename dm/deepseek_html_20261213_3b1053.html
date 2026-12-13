@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Healthy Food Sorter — مُصنّف الطعام الصحي</title>
+<style>
+  :root{
+    --good:#16a34a;  --good-bg:#dcfce7;  --good-soft:#f0fdf4;
+    --limit:#d97706; --limit-bg:#fef3c7; --limit-soft:#fffbeb;
+    --avoid:#dc2626; --avoid-bg:#fee2e2; --avoid-soft:#fef2f2;
+    --ink:#1f2937;   --muted:#6b7280;    --line:#e5e7eb;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:0 16px 60px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Naskh Arabic","Segoe UI Arabic",Tahoma,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,#f0fdf4 0%,#f7f9f7 240px,#f7f9f7 100%);
+    -webkit-font-smoothing:antialiased;
+  }
+  body.rtl{direction:rtl}
+  .wrap{max-width:1080px;margin:0 auto}
+
+  /* ---------- Header ---------- */
+  header{padding:30px 0 16px;text-align:center}
+  header h1{margin:0 0 8px;font-size:clamp(21px,4vw,31px);letter-spacing:-.4px;line-height:1.25}
+  header h1 .ar{display:block;font-size:.62em;font-weight:600;color:#4b5563;margin-top:6px;letter-spacing:0}
+  header p{margin:0;color:var(--muted);font-size:14.5px}
+
+  /* ---------- Language switch ---------- */
+  .lang{
+    display:inline-flex;background:#fff;border:1px solid var(--line);
+    border-radius:999px;padding:3px;margin-top:14px;gap:2px;
+    box-shadow:0 1px 3px rgba(0,0,0,.05);
+  }
+  .lang button{
+    border:0;background:transparent;font-family:inherit;font-size:13px;font-weight:600;
+    color:var(--muted);padding:6px 14px;border-radius:999px;cursor:pointer;transition:.15s;
+  }
+  .lang button:hover{color:var(--ink)}
+  .lang button.on{background:var(--ink);color:#fff}
+
+  /* ---------- Controls ---------- */
+  .controls{
+    position:sticky;top:0;z-index:10;
+    background:rgba(247,249,247,.93);
+    backdrop-filter:blur(8px);
+    padding:14px 0 12px;margin-bottom:18px;
+    border-bottom:1px solid var(--line);
+  }
+  #search{
+    width:100%;padding:12px 16px;font-size:15px;font-family:inherit;
+    border:1px solid var(--line);border-radius:12px;
+    background:#fff;outline:none;transition:.15s;
+  }
+  #search:focus{border-color:#86efac;box-shadow:0 0 0 4px rgba(22,163,74,.12)}
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+    padding:7px 14px;border-radius:999px;font-size:13.5px;cursor:pointer;
+    transition:.15s;font-family:inherit;line-height:1.3;
+  }
+  .chip:hover{border-color:#c7d2cb;transform:translateY(-1px)}
+  .chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .chip.good.active{background:var(--good);border-color:var(--good)}
+  .chip.limit.active{background:var(--limit);border-color:var(--limit)}
+  .chip.avoid.active{background:var(--avoid);border-color:var(--avoid)}
+
+  #summary{margin-top:12px;font-size:13.5px;color:var(--muted)}
+  .s-good{color:var(--good);font-weight:700}
+  .s-limit{color:var(--limit);font-weight:700}
+  .s-avoid{color:var(--avoid);font-weight:700}
+
+  /* ---------- Sections ---------- */
+  .group{margin-bottom:32px}
+  .group h2{
+    font-size:18px;margin:0 0 12px;display:flex;align-items:center;gap:10px;
+  }
+  .group h2 .count{
+    font-size:12px;font-weight:700;color:var(--muted);
+    background:#eef2ef;border-radius:999px;padding:3px 10px;
+  }
+  .cards{
+    display:grid;gap:12px;
+    grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+  }
+
+  /* ---------- Cards ---------- */
+  .card{
+    display:flex;align-items:center;gap:13px;
+    background:#fff;border-radius:14px;padding:11px 14px 11px 11px;
+    border:1px solid var(--line);border-left:5px solid var(--line);
+    box-shadow:0 1px 2px rgba(0,0,0,.04);
+    transition:.16s;
+  }
+  .card:hover{transform:translateY(-2px);box-shadow:0 7px 18px rgba(0,0,0,.09)}
+  .card.good{border-left-color:var(--good);background:linear-gradient(90deg,var(--good-soft),#fff 55%)}
+  .card.limit{border-left-color:var(--limit);background:linear-gradient(90deg,var(--limit-soft),#fff 55%)}
+  .card.avoid{border-left-color:var(--avoid);background:linear-gradient(90deg,var(--avoid-soft),#fff 55%)}
+  body.rtl .card{
+    border-left:1px solid var(--line);border-right:5px solid var(--line);
+  }
+  body.rtl .card.good{border-right-color:var(--good);background:linear-gradient(270deg,var(--good-soft),#fff 55%)}
+  body.rtl .card.limit{border-right-color:var(--limit);background:linear-gradient(270deg,var(--limit-soft),#fff 55%)}
+  body.rtl .card.avoid{border-right-color:var(--avoid);background:linear-gradient(270deg,var(--avoid-soft),#fff 55%)}
+
+  /* picture tile */
+  .thumb{
+    flex-shrink:0;width:54px;height:54px;border-radius:14px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:29px;line-height:1;
+    background:#f3f5f3;border:1px solid var(--line);
+    box-shadow:inset 0 -2px 0 rgba(0,0,0,.04);
+    user-select:none;
+  }
+  .card.good .thumb{background:#e7f8ec;border-color:#c9eed4}
+  .card.limit .thumb{background:#fdf4e0;border-color:#f6e2b4}
+  .card.avoid .thumb{background:#fdeaea;border-color:#f6c9c9}
+
+  .info{flex:1;min-width:0}
+  .card-top{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+  .name{font-weight:650;font-size:15px;line-height:1.25;word-break:break-word}
+  .name-ar{display:block;font-size:13.5px;font-weight:600;color:#374151;margin-top:2px;line-height:1.35}
+  .badge{
+    flex-shrink:0;font-size:10.5px;font-weight:700;letter-spacing:.3px;
+    padding:3px 8px;border-radius:999px;white-space:nowrap;
+  }
+  .badge.good{background:var(--good-bg);color:var(--good)}
+  .badge.limit{background:var(--limit-bg);color:var(--limit)}
+  .badge.avoid{background:var(--avoid-bg);color:var(--avoid)}
+  .sub{display:block;margin-top:5px;font-size:12.3px;color:var(--muted);line-height:1.35}
+  .sub-ar{display:block;font-size:12.3px;color:#8b93a0;line-height:1.4;margin-top:1px}
+
+  .empty{
+    text-align:center;color:var(--muted);padding:60px 20px;font-size:15px;
+  }
+
+  /* ---------- Legend ---------- */
+  .legend{
+    display:flex;flex-wrap:wrap;gap:18px;justify-content:center;
+    padding:16px;margin-top:10px;font-size:13px;color:var(--muted);
+    border-top:1px solid var(--line);
+  }
+  .legend span{display:flex;align-items:center;gap:7px}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
+  .dot.good{background:var(--good)} .dot.limit{background:var(--limit)} .dot.avoid{background:var(--avoid)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1 id="title"></h1>
+    <p id="subtitle"></p>
+    <div class="lang" id="langSwitch">
+      <button data-lang="en" class="on">English</button>
+      <button data-lang="ar">العربية</button>
+      <button data-lang="both">EN + ع</button>
+    </div>
+  </header>
+
+  <div class="controls">
+    <input id="search" type="search" autocomplete="off">
+
+    <div class="chip-row" id="groupChips">
+      <button class="chip active" data-group="All" id="chipAll"></button>
+      <button class="chip" data-group="Veggie" id="chipVeggie"></button>
+      <button class="chip" data-group="Protein" id="chipProtein"></button>
+      <button class="chip" data-group="Carb" id="chipCarb"></button>
+      <button class="chip" data-group="Other" id="chipOther"></button>
+    </div>
+
+    <div class="chip-row" id="statusChips">
+      <button class="chip active" data-status="All" id="chipAny"></button>
+      <button class="chip good" data-status="good" id="chipGood"></button>
+      <button class="chip limit" data-status="limit" id="chipLimit"></button>
+      <button class="chip avoid" data-status="avoid" id="chipAvoid"></button>
+    </div>
+
+    <div id="summary"></div>
+  </div>
+
+  <main id="content"></main>
+
+  <div class="legend" id="legend"></div>
+
+</div>
+
+<script>
+/* ============================================================
+   DATA
+   n = English name   ar = Arabic name   emoji = picture
+   g = group  : Veggie | Protein | Carb | Other
+   s = status : good | limit | avoid
+   ============================================================ */
+const FOODS = [
+
+  /* ---------- VEGGIES: GOOD (non-starchy) ---------- */
+  {n:"Chilies",          ar:"الفلفل الحار",              emoji:"🌶️", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+  {n:"Nopales",          ar:"التين الشوكي (نوباليس)",    emoji:"🌵", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+  {n:"Jalapeños",        ar:"هالابينو",                  emoji:"🌶️", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+  {n:"Carrots",          ar:"الجزر",                     emoji:"🥕", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+  {n:"Cabbage",          ar:"الملفوف",                   emoji:"🥬", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+  {n:"Eggplant",         ar:"الباذنجان",                 emoji:"🍆", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+  {n:"Cauliflower",      ar:"القرنبيط",                  emoji:"🥦", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+  {n:"Broccoli",         ar:"البروكلي",                  emoji:"🥦", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+  {n:"Spinach",          ar:"السبانخ",                   emoji:"🥬", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+  {n:"Jicama",           ar:"الجيكاما",                  emoji:"🥔", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+  {n:"Kale",             ar:"الكرنب الأجعد (كيل)",       emoji:"🥬", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+  {n:"Lettuce",          ar:"الخس",                      emoji:"🥬", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+  {n:"Tomatoes",         ar:"الطماطم",                   emoji:"🍅", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+  {n:"Peppers",          ar:"الفلفل",                    emoji:"🫑", g:"Veggie", s:"good", sub:"Non-starchy vegetable",                    subAr:"خضار غير نشوية"},
+
+  /* ---------- VEGGIES: EAT LESS (starchy) ---------- */
+  {n:"Potatoes",         ar:"البطاطس",                   emoji:"🥔", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+  {n:"Green peas",       ar:"البازلاء الخضراء",          emoji:"🫛", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+  {n:"Corn",             ar:"الذرة",                     emoji:"🌽", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+  {n:"Acorn squash",     ar:"القرع البلّوطي",            emoji:"🎃", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+  {n:"Butternut squash", ar:"القرع الجوزي",              emoji:"🎃", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+  {n:"Pumpkin",          ar:"اليقطين",                   emoji:"🎃", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+  {n:"Plantains",        ar:"الموز الهندي (بلانتين)",    emoji:"🍌", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+  {n:"Yams",             ar:"اليام",                     emoji:"🍠", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+  {n:"Yuca",             ar:"اليوكا (الكسافا)",          emoji:"🥔", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+  {n:"Ñame",             ar:"النامي",                    emoji:"🍠", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+  {n:"Yautía",           ar:"اليوتيا",                   emoji:"🥔", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+  {n:"Malanga",          ar:"المالانغا",                 emoji:"🥔", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+  {n:"Camote",           ar:"الكاموتي",                  emoji:"🍠", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+  {n:"Batata",           ar:"البطاطا الحلوة",            emoji:"🍠", g:"Veggie", s:"limit", sub:"Starchy — more carbs, raises blood sugar", subAr:"نشوية — كربوهيدرات أكثر ترفع سكر الدم"},
+
+  /* ---------- PROTEIN: GOOD ---------- */
+  {n:"Black beans",      ar:"الفاصوليا السوداء",         emoji:"🫘", g:"Protein", s:"good", sub:"Dried beans",              subAr:"فاصوليا مجففة"},
+  {n:"Pinto beans",      ar:"الفاصوليا المبرقشة",        emoji:"🫘", g:"Protein", s:"good", sub:"Dried beans",              subAr:"فاصوليا مجففة"},
+  {n:"Black-eyed peas",  ar:"اللوبيا",                   emoji:"🫘", g:"Protein", s:"good", sub:"Dried peas",               subAr:"بازلاء مجففة"},
+  {n:"Split peas",       ar:"البازلاء المشقوقة",         emoji:"🫛", g:"Protein", s:"good", sub:"Dried peas",               subAr:"بازلاء مجففة"},
+  {n:"Lentils",          ar:"العدس",                     emoji:"🫘", g:"Protein", s:"good", sub:"Legume",                   subAr:"بقوليات"},
+  {n:"Lean meats",       ar:"اللحوم قليلة الدهن",        emoji:"🥩", g:"Protein", s:"good", sub:"Trim the fat",             subAr:"أزل الدهن"},
+  {n:"Chicken",          ar:"الدجاج",                    emoji:"🍗", g:"Protein", s:"good", sub:"Poultry — remove the skin", subAr:"دواجن — أزل الجلد"},
+  {n:"Turkey",           ar:"الديك الرومي",              emoji:"🦃", g:"Protein", s:"good", sub:"Poultry — remove the skin", subAr:"دواجن — أزل الجلد"},
+  {n:"Fish",             ar:"السمك",                     emoji:"🐟", g:"Protein", s:"good", sub:"Seafood",                  subAr:"مأكولات بحرية"},
+  {n:"Seafood",          ar:"المأكولات البحرية",         emoji:"🦐", g:"Protein", s:"good", sub:"Shrimp, crab, shellfish…", subAr:"جمبري، كابوريا، محار…"},
+  {n:"Eggs",             ar:"البيض",                     emoji:"🥚", g:"Protein", s:"good", sub:"Protein",                  subAr:"بروتين"},
+  {n:"Nuts",             ar:"المكسرات",                  emoji:"🥜", g:"Protein", s:"good", sub:"Unsalted, plain",          subAr:"غير مملحة، سادة"},
+  {n:"Seeds",            ar:"البذور",                    emoji:"🌰", g:"Protein", s:"good", sub:"Unsalted, plain",          subAr:"غير مملحة، سادة"},
+  {n:"Soy products",     ar:"منتجات الصويا",             emoji:"🫘", g:"Protein", s:"good", sub:"Tofu, tempeh, edamame",    subAr:"توفو، تيمبيه، إدامامي"},
+
+  /* ---------- CARBS: GOOD ---------- */
+  {n:"Whole wheat bread",         ar:"خبز القمح الكامل",         emoji:"🍞", g:"Carb", s:"good", sub:"Whole grain",                       subAr:"حبوب كاملة"},
+  {n:"Oatmeal",                   ar:"الشوفان",                  emoji:"🥣", g:"Carb", s:"good", sub:"Whole grain",                       subAr:"حبوب كاملة"},
+  {n:"Brown rice",                ar:"الأرز البني",              emoji:"🍚", g:"Carb", s:"good", sub:"Whole grain",                       subAr:"حبوب كاملة"},
+  {n:"Quinoa",                    ar:"الكينوا",                  emoji:"🌾", g:"Carb", s:"good", sub:"Whole grain",                       subAr:"حبوب كاملة"},
+  {n:"Whole wheat pasta",         ar:"معكرونة القمح الكامل",     emoji:"🍝", g:"Carb", s:"good", sub:"Whole grain",                       subAr:"حبوب كاملة"},
+  {n:"Whole grain corn",          ar:"الذرة الكاملة",            emoji:"🌽", g:"Carb", s:"good", sub:"Whole grain",                       subAr:"حبوب كاملة"},
+  {n:"Cornmeal",                  ar:"دقيق الذرة",               emoji:"🌽", g:"Carb", s:"good", sub:"Whole grain",                       subAr:"حبوب كاملة"},
+  {n:"Popcorn",                   ar:"الفشار",                   emoji:"🍿", g:"Carb", s:"good", sub:"Whole grain — no butter or sugar",  subAr:"حبوب كاملة — بدون زبدة أو سكر"},
+  {n:"Whole fresh fruits",        ar:"الفواكه الطازجة الكاملة",  emoji:"🍎", g:"Carb", s:"good", sub:"Fruit — best choice",               subAr:"فواكه — الخيار الأفضل"},
+  {n:"Frozen fruit",              ar:"الفواكه المجمدة",          emoji:"🍓", g:"Carb", s:"good", sub:"Fruit — no added sugar",            subAr:"فواكه — بدون سكر مضاف"},
+  {n:"Canned fruit in own juice", ar:"فواكه معلبة بعصيرها",      emoji:"🥫", g:"Carb", s:"good", sub:"Fruit — choose juice, not syrup",   subAr:"فواكه — اختر العصير لا الشراب"},
+
+  /* ---------- CARBS: AVOID ---------- */
+  {n:"Dried fruit",               ar:"الفواكه المجففة",          emoji:"🍇", g:"Carb", s:"avoid", sub:"High sugar content", subAr:"نسبة سكر عالية"},
+  {n:"Canned fruit in syrup",     ar:"فواكه معلبة بالشراب",      emoji:"🥫", g:"Carb", s:"avoid", sub:"High sugar content", subAr:"نسبة سكر عالية"},
+  {n:"Fruit juice",               ar:"عصير الفواكه",             emoji:"🧃", g:"Carb", s:"avoid", sub:"High sugar content", subAr:"نسبة سكر عالية"},
+
+  /* ---------- OTHER: GOOD ---------- */
+  {n:"Fat-free milk",             ar:"الحليب خالي الدسم",        emoji:"🥛", g:"Other", s:"good", sub:"Low-fat dairy",           subAr:"ألبان قليلة الدسم"},
+  {n:"Low-fat yogurt",            ar:"الزبادي قليل الدسم",       emoji:"🥛", g:"Other", s:"good", sub:"Low-fat dairy",           subAr:"ألبان قليلة الدسم"},
+  {n:"Low-fat cheese",            ar:"الجبن قليل الدسم",         emoji:"🧀", g:"Other", s:"good", sub:"Low-fat dairy",           subAr:"ألبان قليلة الدسم"},
+  {n:"Soft margarine",            ar:"السمن النباتي الطري",      emoji:"🧈", g:"Other", s:"good", sub:"Zero trans fats",         subAr:"خالٍ من الدهون المتحولة"},
+  {n:"Fortified soy beverage",    ar:"مشروب الصويا المدعّم",     emoji:"🥛", g:"Other", s:"good", sub:"Dairy alternative",       subAr:"بديل الألبان"},
+  {n:"Olive oil",                 ar:"زيت الزيتون",              emoji:"🫒", g:"Other", s:"good", sub:"Healthy oil",             subAr:"زيت صحي"},
+  {n:"Canola oil",                ar:"زيت الكانولا",             emoji:"🛢️", g:"Other", s:"good", sub:"Healthy oil",             subAr:"زيت صحي"},
+  {n:"Safflower oil",             ar:"زيت العصفر",               emoji:"🛢️", g:"Other", s:"good", sub:"Healthy oil",             subAr:"زيت صحي"},
+  {n:"Water",                     ar:"الماء",                    emoji:"💧", g:"Other", s:"good", sub:"No added sugar",          subAr:"بدون سكر مضاف"},
+  {n:"Unsweetened tea",           ar:"الشاي غير المحلّى",        emoji:"🍵", g:"Other", s:"good", sub:"No added sugar",          subAr:"بدون سكر مضاف"},
+  {n:"Unsweetened coffee",        ar:"القهوة غير المحلاة",       emoji:"☕", g:"Other", s:"good", sub:"No added sugar",          subAr:"بدون سكر مضاف"},
+
+  /* ---------- OTHER: AVOID ---------- */
+  {n:"Lard",                      ar:"شحم الحيوان (اللارد)",     emoji:"🥓", g:"Other", s:"avoid", sub:"Unhealthy fat",           subAr:"دهون غير صحية"},
+  {n:"Shortening",                ar:"السمن الصناعي",            emoji:"🧈", g:"Other", s:"avoid", sub:"Unhealthy fat",           subAr:"دهون غير صحية"},
+  {n:"Sugary drinks",             ar:"المشروبات المحلاة بالسكر", emoji:"🥤", g:"Other", s:"avoid", sub:"Drinks with added sugar", subAr:"مشروبات بسكر مضاف"}
+];
+
+/* ============================================================
+   UI STRINGS
+   ============================================================ */
+const UI = {
+  en: {
+    title:"🥗 Healthy Food Sorter",
+    titleAr:null,
+    subtitle:"Veggies · Protein · Carbs · Other — sorted into good, eat less and avoid.",
+    search:"🔎 Search a food (e.g. broccoli, rice, lard)…",
+    all:"All groups",
+    any:"Any rating",
+    groups:{Veggie:"🥬 Veggies", Protein:"🍗 Protein", Carb:"🍚 Carbs", Other:"🥛 Other"},
+    status:{good:"✔ Good", limit:"⚠ Eat less", avoid:"✘ Avoid"},
+    summary:(n,g,l,a)=>`Showing <b>${n}</b> foods &nbsp;·&nbsp; <span class="s-good">✔ ${g} good</span> &nbsp;·&nbsp; <span class="s-limit">⚠ ${l} eat less</span> &nbsp;·&nbsp; <span class="s-avoid">✘ ${a} avoid</span>`,
+    empty:"😕 No foods match your search or filters.",
+    legend:["Good — enjoy freely","Eat less — more carbs / more sugar","Avoid — high sugar or unhealthy fat"]
+  },
+  ar: {
+    title:"🥗 مُصنّف الطعام الصحي",
+    titleAr:null,
+    subtitle:"خضار · بروتين · نشويات · أخرى — مصنفة إلى جيد، أقلّل، وتجنّب.",
+    search:"🔎 ابحث عن طعام (مثل: بروكلي، أرز، شحم)…",
+    all:"كل المجموعات",
+    any:"أي تقييم",
+    groups:{Veggie:"🥬 خضار", Protein:"🍗 بروتين", Carb:"🍚 نشويات", Other:"🥛 أخرى"},
+    status:{good:"✔ جيد", limit:"⚠ أقلّل", avoid:"✘ تجنّب"},
+    summary:(n,g,l,a)=>`عرض <b>${n}</b> طعامًا &nbsp;·&nbsp; <span class="s-good">✔ ${g} جيد</span> &nbsp;·&nbsp; <span class="s-limit">⚠ ${l} أقلّل</span> &nbsp;·&nbsp; <span class="s-avoid">✘ ${a} تجنّب</span>`,
+    empty:"😕 لا توجد أطعمة تطابق البحث أو الفلاتر.",
+    legend:["جيد — تناوله بحرية","أقلّل — كربوهيدرات وسكر أكثر","تجنّب — سكر عالٍ أو دهون غير صحية"]
+  }
+};
+
+const GROUP_LABEL_AR = {
+  Veggie:"خضار", Protein:"بروتين", Carb:"نشويات", Other:"أخرى — الألبان والزيوت والمشروبات"
+};
+const ORDER = ["Veggie","Protein","Carb","Other"];
+const STATUS_ORDER = {good:0, limit:1, avoid:2};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {group:"All", status:"All", q:"", lang:"en"};
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const showEn = () => state.lang !== "ar";
+const showAr = () => state.lang !== "en";
+const t = () => UI[state.lang === "ar" ? "ar" : "en"];
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+/* ============================================================
+   STATIC UI (language-dependent chrome)
+   ============================================================ */
+function paintChrome(){
+  const L = t();
+  const arMode = state.lang === "ar";
+  document.body.classList.toggle("rtl", arMode);
+  document.documentElement.lang = arMode ? "ar" : "en";
+  document.documentElement.dir  = arMode ? "rtl" : "ltr";
+
+  document.getElementById("title").innerHTML = esc(L.title);
+  document.getElementById("subtitle").textContent = L.subtitle;
+  document.getElementById("search").placeholder = L.search;
+
+  document.getElementById("chipAll").textContent     = L.all;
+  document.getElementById("chipVeggie").textContent  = L.groups.Veggie;
+  document.getElementById("chipProtein").textContent = L.groups.Protein;
+  document.getElementById("chipCarb").textContent    = L.groups.Carb;
+  document.getElementById("chipOther").textContent   = L.groups.Other;
+
+  document.getElementById("chipAny").textContent   = L.any;
+  document.getElementById("chipGood").textContent  = L.status.good;
+  document.getElementById("chipLimit").textContent = L.status.limit;
+  document.getElementById("chipAvoid").textContent = L.status.avoid;
+
+  document.getElementById("legend").innerHTML =
+    `<span><i class="dot good"></i>${esc(L.legend[0])}</span>
+     <span><i class="dot limit"></i>${esc(L.legend[1])}</span>
+     <span><i class="dot avoid"></i>${esc(L.legend[2])}</span>`;
+}
+
+/* ============================================================
+   RENDER CARDS
+   ============================================================ */
+function render(){
+  paintChrome();
+
+  const L = t();
+  const q = state.q;
+
+  const list = FOODS.filter(f => {
+    const gOk = state.group  === "All" || f.g === state.group;
+    const sOk = state.status === "All" || f.s === state.status;
+    const qOk = !q ||
+      f.n.toLowerCase().includes(q) ||
+      f.ar.includes(q) ||
+      f.sub.toLowerCase().includes(q) ||
+      f.subAr.includes(q);
+    return gOk && sOk && qOk;
+  });
+
+  const content = document.getElementById("content");
+  content.innerHTML = "";
+
+  if(!list.length){
+    content.innerHTML = `<p class="empty">${esc(L.empty)}</p>`;
+  }
+
+  ORDER.forEach(g => {
+    const items = list
+      .filter(f => f.g === g)
+      .sort((a,b) => STATUS_ORDER[a.s] - STATUS_ORDER[b.s]);
+
+    if(!items.length) return;
+
+    const sec = document.createElement("section");
+    sec.className = "group";
+
+    const h2 = document.createElement("h2");
+    const label = state.lang === "ar"
+      ? GROUP_LABEL_AR[g]
+      : L.groups[g];
+    h2.innerHTML = `${esc(label)} <span class="count">${items.length}</span>`;
+    sec.appendChild(h2);
+
+    const cards = document.createElement("div");
+    cards.className = "cards";
+
+    items.forEach(f => {
+      const card = document.createElement("div");
+      card.className = "card " + f.s;
+
+      let nameHTML = "";
+      if(showEn()) nameHTML += `<span class="name">${esc(f.n)}</span>`;
+      if(showAr()) nameHTML += `<span class="name-ar">${esc(f.ar)}</span>`;
+
+      let subHTML = "";
+      if(showEn()) subHTML += `<span class="sub">${esc(f.sub)}</span>`;
+      if(showAr()) subHTML += `<span class="sub-ar">${esc(f.subAr)}</span>`;
+
+      card.innerHTML =
+        `<div class="thumb" aria-hidden="true">${f.emoji}</div>
+         <div class="info">
+           <div class="card-top">
+             <div>${nameHTML}</div>
+             <span class="badge ${f.s}">${esc(L.status[f.s])}</span>
+           </div>
+           ${subHTML}
+         </div>`;
+
+      cards.appendChild(card);
+    });
+
+    sec.appendChild(cards);
+    content.appendChild(sec);
+  });
+
+  /* summary counts */
+  const c = {good:0, limit:0, avoid:0};
+  list.forEach(f => c[f.s]++);
+  document.getElementById("summary").innerHTML = L.summary(list.length, c.good, c.limit, c.avoid);
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+document.getElementById("search").addEventListener("input", e => {
+  state.q = e.target.value.trim().toLowerCase();
+  render();
+});
+
+document.getElementById("groupChips").addEventListener("click", e => {
+  const btn = e.target.closest(".chip");
+  if(!btn) return;
+  state.group = btn.dataset.group;
+  [...e.currentTarget.children].forEach(c => c.classList.remove("active"));
+  btn.classList.add("active");
+  render();
+});
+
+document.getElementById("statusChips").addEventListener("click", e => {
+  const btn = e.target.closest(".chip");
+  if(!btn) return;
+  state.status = btn.dataset.status;
+  [...e.currentTarget.children].forEach(c => c.classList.remove("active"));
+  btn.classList.add("active");
+  render();
+});
+
+document.getElementById("langSwitch").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if(!btn) return;
+  state.lang = btn.dataset.lang;
+  [...e.currentTarget.children].forEach(b => b.classList.remove("on"));
+  btn.classList.add("on");
+  render();
+});
+
+/* init */
+render();
+</script>
+</body>
+</html>
